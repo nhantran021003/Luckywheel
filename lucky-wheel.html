@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lucky Wheel - Quần áo</title>
+    <style>
+        /* Giữ nguyên style cũ của bạn, mình chỉ thêm phần QR */
+        body { font-family: Arial, sans-serif; background: #f0f8ff; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; flex-direction: column; }
+        h1 { color: #ff6b6b; margin-bottom: 10px; }
+        .container { text-align: center; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        canvas { border: 8px solid #ffd93d; border-radius: 50%; box-shadow: 0 8px 20px rgba(0,0,0,0.3); }
+        button { margin: 10px 5px; padding: 12px 30px; font-size: 20px; background: #ff6b6b; color: white; border: none; border-radius: 50px; cursor: pointer; }
+        button:hover { background: #ff5252; }
+        #qrContainer { margin-top: 20px; }
+        #result { margin-top: 20px; font-size: 28px; font-weight: bold; color: #4ecdc4; }
+    </style>
+    <!-- Thư viện tạo QR code -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>🎡 Lucky Wheel - Quần áo 🎡</h1>
+        <p style="font-size:18px; color:#666;">Nhấn Spin để quay!</p>
+        
+        <div style="position: relative; display: inline-block;">
+            <canvas id="wheel" width="400" height="400"></canvas>
+            <div style="position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-size: 50px;">▼</div>
+        </div>
+
+        <br>
+        <button id="spinBtn">SPIN</button>
+        <button onclick="generateQR()">📱 Tạo mã QR</button>
+        
+        <div id="result"></div>
+        <div id="qrContainer"></div>
+    </div>
+
+    <script>
+        // Phần code quay vòng (giữ nguyên như cũ)
+        const canvas = document.getElementById("wheel");
+        const ctx = canvas.getContext("2d");
+        const spinBtn = document.getElementById("spinBtn");
+        const result = document.getElementById("result");
+
+        const items = [
+            { label: "hat", color: "#ff6b6b" },
+            { label: "dress", color: "#4ecdc4" },
+            { label: "shirt", color: "#45b7d1" },
+            { label: "t-shirt", color: "#96ceb4" },
+            { label: "shoes", color: "#ffeead" },
+            { label: "sock", color: "#ffcc5c" }
+        ];
+
+        const numItems = items.length;
+        const anglePerItem = (2 * Math.PI) / numItems;
+        let currentRotation = 0;
+        let isSpinning = false;
+
+        function drawWheel() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = 180;
+
+            for (let i = 0; i < numItems; i++) {
+                const startAngle = currentRotation + i * anglePerItem;
+                const endAngle = startAngle + anglePerItem;
+
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = items[i].color;
+                ctx.fill();
+                ctx.strokeStyle = "#fff";
+                ctx.lineWidth = 4;
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(startAngle + anglePerItem / 2);
+                ctx.textAlign = "right";
+                ctx.fillStyle = "#333";
+                ctx.font = "bold 22px Arial";
+                ctx.fillText(items[i].label.toUpperCase(), radius - 30, 8);
+                ctx.restore();
+            }
+
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 40, 0, Math.PI * 2);
+            ctx.fillStyle = "#ffd93d";
+            ctx.fill();
+            ctx.strokeStyle = "#fff";
+            ctx.lineWidth = 8;
+            ctx.stroke();
+        }
+
+        function spinWheel() {
+            if (isSpinning) return;
+            isSpinning = true;
+            spinBtn.disabled = true;
+            result.textContent = "";
+
+            const spins = 5 + Math.random() * 5;
+            const extraAngle = Math.random() * 2 * Math.PI;
+            const totalRotation = currentRotation + spins * 2 * Math.PI + extraAngle;
+
+            let startTime = null;
+            const duration = 4000;
+
+            function animate(timestamp) {
+                if (!startTime) startTime = timestamp;
+                const progress = Math.min((timestamp - startTime) / duration, 1);
+                const ease = 1 - Math.pow(1 - progress, 3);
+                currentRotation = totalRotation * ease;
+                drawWheel();
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    currentRotation = totalRotation % (2 * Math.PI);
+                    drawWheel();
+                    const normalized = (2 * Math.PI - currentRotation) % (2 * Math.PI);
+                    const index = Math.floor(normalized / anglePerItem) % numItems;
+                    const winner = items[index].label;
+                    result.innerHTML = `🎉 Kết quả: <span style="color:#ff6b6b;">${winner}</span> 🎉`;
+                    isSpinning = false;
+                    spinBtn.disabled = false;
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+
+        // Hàm tạo QR code (QR sẽ chứa chính link file hiện tại hoặc nội dung trò chơi)
+        function generateQR() {
+            const qrContainer = document.getElementById("qrContainer");
+            qrContainer.innerHTML = '<h3>Mã QR cho trò chơi Lucky Wheel</h3><div id="qrcode"></div><p style="font-size:14px;color:#666;">Quét bằng điện thoại để mở trò chơi</p>';
+            
+            new QRCode(document.getElementById("qrcode"), {
+                text: window.location.href,   // Hoặc bạn có thể thay bằng link upload nếu có
+                width: 256,
+                height: 256,
+                colorDark : "#000000",
+                colorLight : "#ffffff",
+                correctLevel : QRCode.CorrectLevel.H
+            });
+        }
+
+        // Khởi tạo
+        drawWheel();
+        spinBtn.addEventListener("click", spinWheel);
+    </script>
+</body>
+</html>
